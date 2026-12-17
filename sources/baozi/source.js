@@ -10,12 +10,13 @@
 //   COVER  static-tw.baozimh.com 封面 CDN
 // 取图直链在阅读页 amp-img 上已是绝对地址（s2.bzcdn.net 等），无需拼接。
 (function () {
+  var ACCOUNT_MIRROR = { id: 'baozimh', tw: 'https://www.baozimh.com', cn: 'https://cn.baozimh.com' };
   var SITE_MIRRORS = [
-    { id: 'baozimh', tw: 'https://www.baozimh.com', cn: 'https://cn.baozimh.com' },
+    { id: 'twmanga', tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' },
     { id: 'webmota', tw: 'https://www.webmota.com', cn: 'https://cn.webmota.com' },
     { id: 'kukuc', tw: 'https://www.kukuc.co', cn: 'https://cn.kukuc.co' },
-    { id: 'twmanga', tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' },
-    { id: 'dinnerku', tw: 'https://www.dinnerku.com', cn: 'https://cn.dinnerku.com' }
+    { id: 'dinnerku', tw: 'https://www.dinnerku.com', cn: 'https://cn.dinnerku.com' },
+    ACCOUNT_MIRROR
   ];
   var READER_MIRRORS = [
     { id: 'twmanga', tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' },
@@ -162,7 +163,7 @@
     }
     return {
       headers: headers,
-      timeout: mirrorFailureCount(group, mirror.id) > 0 ? 3 : 6,
+      timeout: mirrorFailureCount(group, mirror.id) > 0 ? 6 : 10,
       // 普通首页、详情、章节与图片解析必须保持无 Cookie。账号接入使用同一
       // URLSession，但 Cookie 只允许出现在下面 requestAccount 的官网请求里。
       handleCookies: false
@@ -196,16 +197,64 @@
     var path = requestPathOf(value);
     var ordered = mirrorOrder(group, mirrors);
     var lastFailure = '';
+    var triedIDs = {};
+
+    function mappedPathFor(base) {
+      if (kind !== 'api') return path;
+      return path.replace(
+        /([?&]__amp_source_origin=)[^&]*/i,
+        '$1' + encodeURIComponent(base)
+      );
+    }
+
+    // When no healthy active mirror is remembered yet, race the leading mirrors
+    // concurrently so a 403/stalled host never adds a serial timeout upfront.
+    var activeID = storage.get('active_' + group + '_mirror_' + languageValue());
+    var hasHealthyActive = Boolean(activeID) && !mirrorIsCooling(group, activeID);
+    if (!hasHealthyActive && ordered.length > 1 && typeof requestFirst === 'function') {
+      var raceList = ordered.slice(0, 4);
+      var specs = raceList.map(function (mirror) {
+        var base = mirrorBase(mirror);
+        var mappedPath = mappedPathFor(base);
+        var opts = requestOptions(mirror, group, kind);
+        return {
+          url: base + mappedPath,
+          method: 'GET',
+          headers: opts.headers,
+          timeout: opts.timeout,
+          handleCookies: false,
+          requiresJSON: kind === 'api'
+        };
+      });
+      var winner = requestFirst(specs) || {};
+      if (!winner.error && Number(winner.status) >= 200 && Number(winner.status) < 400) {
+        var winnerMirror = null;
+        for (var w = 0; w < raceList.length; w++) {
+          var candidateBase = mirrorBase(raceList[w]);
+          if (String(winner.url || '').indexOf(candidateBase + '/') === 0 || String(winner.url || '') === candidateBase) {
+            winnerMirror = raceList[w];
+            break;
+          }
+        }
+        if (winnerMirror) {
+          var winnerBase = mirrorBase(winnerMirror);
+          var winnerPath = mappedPathFor(winnerBase);
+          if (responseIsUsable(winner, kind)) {
+            markMirrorSuccess(group, winnerMirror);
+            return { response: winner, mirror: winnerMirror, base: winnerBase, path: winnerPath };
+          }
+          markMirrorFailure(group, winnerMirror);
+          triedIDs[winnerMirror.id] = true;
+          lastFailure = winnerMirror.id + ': HTTP ' + String(winner.status || 0);
+        }
+      }
+    }
+
     for (var i = 0; i < ordered.length; i++) {
       var mirror = ordered[i];
+      if (triedIDs[mirror.id]) continue;
       var base = mirrorBase(mirror);
-      var mappedPath = path;
-      if (kind === 'api') {
-        mappedPath = path.replace(
-          /([?&]__amp_source_origin=)[^&]*/i,
-          '$1' + encodeURIComponent(base)
-        );
-      }
+      var mappedPath = mappedPathFor(base);
       try {
         var response = fetch(base + mappedPath, requestOptions(mirror, group, kind));
         if (responseIsUsable(response, kind)) {
@@ -249,9 +298,10 @@
   function requestAccount(value) {
     var loggedIn = storage.get('account_logged_in') === '1';
     var path = requestPathOf(value);
-    var mirror = SITE_MIRRORS[0];
+    var mirror = ACCOUNT_MIRROR;
     var base = mirror.tw;
     var options = requestOptions(mirror, 'account', 'account');
+    options.timeout = 12;
     options.handleCookies = true;
     options.cachePolicy = 'reloadIgnoringLocalCacheData';
     options.headers.Referer = base + '/';

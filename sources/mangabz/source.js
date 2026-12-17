@@ -100,11 +100,11 @@
   }
 
   function requestTimeout(kind, mirror) {
-    if (kind === 'account') return 10;
-    if (mirrorFailureCount(mirror.id) > 0) return 3;
-    if (kind === 'image') return 6;
-    if (kind === 'home') return 6;
-    return 5;
+    if (kind === 'account') return 12;
+    if (mirrorFailureCount(mirror.id) > 0) return 6;
+    if (kind === 'image') return 10;
+    if (kind === 'home') return 10;
+    return 8;
   }
 
   function requestOptions(mirror, refererPath, kind) {
@@ -153,8 +153,47 @@
 
   function requestPathWithMirrors(path, kind, refererPath, ids) {
     var lastFailure = '';
+    var tried = {};
+    if (kind !== 'image' && ids.length > 1 && typeof requestFirst === 'function') {
+      var activeID = storage.get('active_mirror') || '';
+      var hasHealthyActive = Boolean(activeID) && ids[0] === activeID && !mirrorIsCooling(activeID);
+      if (!hasHealthyActive) {
+        var raceMirrors = ids.map(mirrorByID);
+        var winner = requestFirst(raceMirrors.map(function (mirror) {
+          var mappedPath = pathForMirror(path, mirror);
+          var opts = requestOptions(mirror, refererPath, kind);
+          return {
+            url: mirror.base + mappedPath,
+            method: 'GET',
+            headers: opts.headers,
+            timeout: opts.timeout
+          };
+        })) || {};
+        if (!winner.error && Number(winner.status) >= 200 && Number(winner.status) < 400) {
+          var winnerMirror = null;
+          for (var w = 0; w < raceMirrors.length; w++) {
+            if (String(winner.url || '').indexOf(raceMirrors[w].base + '/') === 0 || String(winner.url || '') === raceMirrors[w].base) {
+              winnerMirror = raceMirrors[w];
+              break;
+            }
+          }
+          if (winnerMirror) {
+            var winnerPath = pathForMirror(path, winnerMirror);
+            if (responseIsUsable(winner, kind)) {
+              markMirrorSuccess(winnerMirror.id);
+              storage.set('active_mirror', winnerMirror.id);
+              return { response: winner, mirror: winnerMirror, path: winnerPath };
+            }
+            markMirrorFailure(winnerMirror.id);
+            tried[winnerMirror.id] = true;
+            lastFailure = winnerMirror.id + ': HTTP ' + String(winner.status || 0);
+          }
+        }
+      }
+    }
     for (var i = 0; i < ids.length; i++) {
       var mirror = mirrorByID(ids[i]);
+      if (tried[mirror.id]) continue;
       var mappedPath = pathForMirror(path, mirror);
       try {
         if (kind === 'image') throttleImageEndpoint();

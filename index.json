@@ -5,8 +5,9 @@
       "allowedHosts" : [
         "www.wnacg.com",
         "www.wnacg.ru",
-        "www.wn09.cfd",
+        "www.wn10.cfd",
         "www.wn09.shop",
+        "www.wn09.cfd",
         "www.wn08.cfd",
         "www.wn08.shop",
         "*.qy0.ru",
@@ -135,10 +136,10 @@
               "value" : "ru"
             },
             {
-              "fallbackBaseURL" : "https://www.wn09.cfd",
-              "imageReferer" : "https://www.wn09.cfd/",
-              "title" : "备用 wn09.cfd",
-              "value" : "wn09-cfd"
+              "fallbackBaseURL" : "https://www.wn10.cfd",
+              "imageReferer" : "https://www.wn10.cfd/",
+              "title" : "备用 wn10.cfd",
+              "value" : "wn10-cfd"
             },
             {
               "fallbackBaseURL" : "https://www.wn09.shop",
@@ -165,14 +166,14 @@
       "publisher" : "Kaku Sources Contributors",
       "publisherURL" : "https://github.com/jinjideweima/Kaku-Sources",
       "scriptURL" : "sources/wnacg/source.js",
-      "sha256" : "d330eefa25f267d371358e4187492361d435274fe8b6586a736e3087914faef0",
+      "sha256" : "ca85c11043af880336ed5b8eab9d6480c093e64d1def8247e9ea23143bdde0bd",
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "DbKrp1H7b/Gcu2BU9JVsWPER0B2kSbPZPYqAZdTevXU4h+MyCrVHnVP2swUbiLm4lnx+b3B3fsAemzxq6U1ZCQ=="
+        "value" : "i2Xtg5dAssRF5j1aleVqhy+TgEJSxcCyQhDudjDLhcSU2DG9vLr2f8p3m2l1Vvh1j5bXKxMmtt28YXjR1aBlAA=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/wnacg/source.js",
-      "version" : "1.1.3"
+      "version" : "1.1.4"
     },
     {
       "allowedHosts" : [
@@ -314,19 +315,20 @@
       "publisher" : "Kaku Sources Contributors",
       "publisherURL" : "https://github.com/jinjideweima/Kaku-Sources",
       "scriptURL" : "sources/baozi/source.js",
-      "sha256" : "021b3357b1e333d60afc3f866e249c09910c49d8bb23ff9cca64f2b5052754fb",
+      "sha256" : "36035af5a1988182ed40670fa46a888f4f995f59eda44001cc1b402e27ad00b5",
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "CWJd9Mwb+QYpRkPL/nLclTmrJm1hsDJTpxTXmWD//BRholX9PvMM0Y2XxEIbE+XgYXxhQpMZ0xUae5xTZsF6DQ=="
+        "value" : "n3IilkAUv0f4UWy6J7/LngNb6GgT3GUjsOY5brQthAB9ua7sKbqUSvAxyxoJpJJWbpix5aAgWjvlrC5Cia4kCg=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/baozi/source.js",
-      "version" : "1.1.4"
+      "version" : "1.1.5"
     },
     {
       "allowedHosts" : [
         "*.mangacopy.com",
-        "*.mangafuna.xyz"
+        "*.mangafuna.xyz",
+        "*.mangafunb.fun"
       ],
       "authentication" : {
         "formLogin" : {
@@ -443,10 +445,10 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "HRWaIOy3v/ReKJl3pU85CFHS9IPS966Abq5DD47YqHIfHcL+HLX9YUdFVceCgYppLsIOzJkJ3vmjpzK94+hwDw=="
+        "value" : "CUj0NI25hvGnjHh0jO+WKu/DDDiEeYV+OoNGDhHY8/zfohGgQNfOKcjj/F/eVLBFcF0WVbSOJoR9MXklaD0qAw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/copymanga/source.js",
-      "version" : "1.1.3"
+      "version" : "1.1.4"
     },
     {
       "allowedHosts" : [
@@ -667,7 +669,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "Txs7HGvkwrUmFgRSeTQU4rU1jWs9hokRjVhe/xsG9YWw3HvyR7Y3JOR66rHrMiYzu7eRwMbUPRlMvSvWdL6cCw=="
+        "value" : "c65QmxfqKYSAvNBEH8fP3NYOoLykzCz9QrwoUUwI3EFprNMcibfV7ak8moLaSPs+bz4ZN9TKb04JorfoW0IQBQ=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/ehentai/source.js",
       "version" : "1.5.4"
@@ -828,14 +830,14 @@
       "publisher" : "Kaku Sources Contributors",
       "publisherURL" : "https://github.com/jinjideweima/Kaku-Sources",
       "scriptURL" : "sources/mangabz/source.js",
-      "sha256" : "29b9f915ea1f75a1657e8233febfd64d4de11f3cf39f8b2aafded84c22a0414b",
+      "sha256" : "5021f24066975be8ec6fc1a9dfa5d1354da1084a3bfe7dd28385b1e87a374e28",
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "vpYghUD2/62cDEcX+I9vCfbB8UfxJOamk/FUGUR/9g2WHOhdPxGHK7ixoxdrPBdm8pXzF632AXAkHEGxVgqgBg=="
+        "value" : "3tgne4GkvLkthkp/69A90vwqde4wy1y4gvDh7iapFAoy4LLhb6/p5vdzxYyi5aWWme6XemURGZ4CspV3KnWOCA=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/mangabz/source.js",
-      "version" : "1.1.3"
+      "version" : "1.1.4"
     },
     {
       "allowedHosts" : [
@@ -1030,7 +1032,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "U9b8eKfHyL+mPmy19YQ4fqF7PQVTcdmUkyHoB+eYx6edOWhBQEOEJggyUnz3h8ydI0Yo3tQX4+dPlbuedkeTBw=="
+        "value" : "j1O4NlQUAZCRBYWku93oD3IO8jQ+2ZWtD8vWNxpGXx0K8QbTCobzLMal4fS52pZYfE6seb38/FtcYzo/pgMnDw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/jmcomic/source.js",
       "version" : "1.4.22"
@@ -1119,7 +1121,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "R9lH6y9sISUqtcaJfUFbrXvJub7pWlW7qp7mRDPJdVWKlVbRzTfAAgrSMxIxWoEQqjxWPbdLTFKenL8wqWiwBA=="
+        "value" : "sZndBwyH29WmJ07uPTZRt1wWEZFdSvFEhTYTLq/6nxf5PdV9phj4YcHbY4G3kS42SOQGOTO4kR/9DJAc4B53Bw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/kmoe/source.js",
       "version" : "1.2.10"

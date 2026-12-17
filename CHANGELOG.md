@@ -1,3 +1,10 @@
+## Source Reliability Polish (Baozi 1.1.5 / WNACG 1.1.4 / MangaBZ 1.1.4 / CopyManga 1.1.4) — 2026-12-18
+
+- **Baozi 1.1.5**: Prioritize healthy site mirrors (`twmanga` / `webmota`) ahead of `baozimh.com` while keeping account requests pinned to `www.baozimh.com`; relax mirror timeouts (6s/3s → 10s/6s) and add `requestFirst` concurrent cold-start failover.
+- **WNACG 1.1.4**: Add the rotated `www.wn10.cfd` mirror to `allowedHosts`, mirror preferences, and `SITES`; add exponential failure cooldowns, relax per-attempt timeouts (20s → 12s/10s/7s), and race fallback mirrors with `requestFirst` when the primary host fails.
+- **MangaBZ 1.1.4**: Relax list/home/retry timeouts (5s/6s/3s → 8s/10s/6s) so slower healthy mirrors (`yymanhua.com`) are not aborted prematurely, and add `requestFirst` cold-start mirror racing.
+- **CopyManga 1.1.4**: Add `*.mangafunb.fun` to `allowedHosts` to support the newly advertised static image host.
+
 ## JMComic 1.4.22 — 2026-12-18
 
 - Add the newly rotated official JMComic API hosts (`www.cdnbtd.me`, `www.cdnutc.club`, `www.cdnutc.cc`) to `allowedHosts`, `tokenAttachment.hosts`, and `formLogin` fallbacks, and prioritize currently healthy mirrors (`www.cdngwc.net`, `www.cdnbtd.me`).

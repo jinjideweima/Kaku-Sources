@@ -7,11 +7,14 @@
   var SITES = [
     { id: 'main', base: 'https://www.wnacg.com' },
     { id: 'ru', base: 'https://www.wnacg.ru' },
-    { id: 'wn09-cfd', base: 'https://www.wn09.cfd' },
+    { id: 'wn10-cfd', base: 'https://www.wn10.cfd' },
     { id: 'wn09-shop', base: 'https://www.wn09.shop' },
     { id: 'wn08-cfd', base: 'https://www.wn08.cfd' },
-    { id: 'wn08-shop', base: 'https://www.wn08.shop' }
+    { id: 'wn08-shop', base: 'https://www.wn08.shop' },
+    { id: 'wn09-cfd', base: 'https://www.wn09.cfd' }
   ];
+  var MIRROR_BASE_COOLDOWN_MS = 15000;
+  var MIRROR_MAX_COOLDOWN_MS = 5 * 60 * 1000;
   var HOME_SECTIONS = [
     { id: 'latest', title: '最新更新', cardCategory: '最新更新', path: '/albums.html', category: null, limit: 6 },
     { id: 'doujin', title: '同人志', cardCategory: '同人志', path: '/albums-index-cate-5.html', category: '5', limit: 12 },
@@ -45,20 +48,61 @@
     return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
   }
 
+  function siteNumber(key) {
+    var value = parseInt(storage.get(key), 10);
+    return isNaN(value) ? 0 : value;
+  }
+
+  function siteFailureCount(id) {
+    return siteNumber('site_failure_count_' + id);
+  }
+
+  function siteFailureUntil(id) {
+    return siteNumber('site_failure_until_' + id);
+  }
+
+  function siteIsCooling(id) {
+    return siteFailureUntil(id) > Date.now();
+  }
+
+  function markSiteSuccess(site) {
+    storage.set('site_failure_count_' + site.id, '0');
+    storage.set('site_failure_until_' + site.id, '0');
+    if (site.id !== 'main') storage.set('last_working_site', site.base);
+    else storage.set('last_working_site', null);
+  }
+
+  function markSiteFailure(site) {
+    var failures = Math.min(siteFailureCount(site.id) + 1, 6);
+    var cooldown = Math.min(
+      MIRROR_BASE_COOLDOWN_MS * Math.pow(2, failures - 1),
+      MIRROR_MAX_COOLDOWN_MS
+    );
+    storage.set('site_failure_count_' + site.id, String(failures));
+    storage.set('site_failure_until_' + site.id, String(Date.now() + cooldown));
+  }
+
   function configuredSites() {
     var selected = storage.get('mirror') || 'auto';
     if (selected !== 'auto') {
       return SITES.filter(function (site) { return site.id === selected; });
     }
     var last = storage.get('last_working_site') || '';
-    var ordered = [SITES[0]];
+    var ordered = [];
+    function add(site) {
+      if (!site || ordered.some(function (value) { return value.id === site.id; })) return;
+      ordered.push(site);
+    }
+    if (!siteIsCooling(SITES[0].id)) add(SITES[0]);
     SITES.forEach(function (site) {
-      if (site.base === last && site.id !== 'main') ordered.push(site);
+      if (site.base === last && site.id !== 'main') add(site);
     });
-    SITES.forEach(function (site) {
-      if (!ordered.some(function (value) { return value.id === site.id; })) ordered.push(site);
+    SITES.forEach(add);
+    var healthy = ordered.filter(function (site) { return !siteIsCooling(site.id); });
+    if (healthy.length) return healthy;
+    return ordered.sort(function (left, right) {
+      return siteFailureUntil(left.id) - siteFailureUntil(right.id);
     });
-    return ordered;
   }
 
   function headers(base, cookie) {
@@ -81,24 +125,80 @@
 
   function request(path, cookie) {
     var sites = configuredSites();
+    var normalizedPath = pathOnly(path);
     var lastError = null;
-    for (var i = 0; i < sites.length; i++) {
-      var site = sites[i];
-      try {
-        var response = fetch(site.base + pathOnly(path), {
+    if (!sites.length) throw new Error('绅士漫画全部线路暂时不可用');
+
+    // Try the primary/remembered healthy host first so normal requests stay single-shot.
+    var primary = sites[0];
+    try {
+      var primaryResponse = fetch(primary.base + normalizedPath, {
+        headers: headers(primary.base, cookie),
+        cachePolicy: 'reloadIgnoringLocalCacheData',
+        timeout: siteFailureCount(primary.id) > 0 ? 7 : 12
+      });
+      var primaryStatus = Number(primaryResponse.status || 0);
+      if (primaryStatus >= 400 || !String(primaryResponse.body || '').trim()) {
+        throw new Error('HTTP ' + primaryStatus);
+      }
+      markSiteSuccess(primary);
+      return { response: primaryResponse, base: primary.base, doc: parseHTML(primaryResponse.body, primary.base) };
+    } catch (error) {
+      lastError = error;
+      markSiteFailure(primary);
+    }
+
+    var fallbacks = sites.slice(1);
+    if (!fallbacks.length) {
+      throw lastError || new Error('绅士漫画全部线路暂时不可用');
+    }
+
+    // When the primary host fails, race fallback mirrors concurrently instead
+    // of burning 20 seconds per dead domain serially.
+    if (!cookie && fallbacks.length > 1 && typeof requestFirst === 'function') {
+      var raceList = fallbacks.slice(0, 4);
+      var winner = requestFirst(raceList.map(function (site) {
+        return {
+          url: site.base + normalizedPath,
+          method: 'GET',
           headers: headers(site.base, cookie),
           cachePolicy: 'reloadIgnoringLocalCacheData',
-          timeout: 20
+          timeout: 10
+        };
+      })) || {};
+      var winnerStatus = Number(winner.status || 0);
+      if (!winner.error && winnerStatus >= 200 && winnerStatus < 400 && String(winner.body || '').trim()) {
+        var winnerSite = null;
+        for (var w = 0; w < raceList.length; w++) {
+          if (String(winner.url || '').indexOf(raceList[w].base + '/') === 0 || String(winner.url || '') === raceList[w].base) {
+            winnerSite = raceList[w];
+            break;
+          }
+        }
+        if (winnerSite) {
+          markSiteSuccess(winnerSite);
+          return { response: winner, base: winnerSite.base, doc: parseHTML(winner.body, winnerSite.base) };
+        }
+      }
+    }
+
+    for (var i = 0; i < fallbacks.length; i++) {
+      var site = fallbacks[i];
+      try {
+        var response = fetch(site.base + normalizedPath, {
+          headers: headers(site.base, cookie),
+          cachePolicy: 'reloadIgnoringLocalCacheData',
+          timeout: siteFailureCount(site.id) > 0 ? 7 : 10
         });
         var status = Number(response.status || 0);
         if (status >= 400 || !String(response.body || '').trim()) {
           throw new Error('HTTP ' + status);
         }
-        if (site.id !== 'main') storage.set('last_working_site', site.base);
-        else storage.set('last_working_site', null);
+        markSiteSuccess(site);
         return { response: response, base: site.base, doc: parseHTML(response.body, site.base) };
       } catch (error) {
         lastError = error;
+        markSiteFailure(site);
       }
     }
     throw lastError || new Error('绅士漫画全部线路暂时不可用');
