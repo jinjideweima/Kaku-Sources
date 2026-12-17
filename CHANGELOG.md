@@ -1,3 +1,9 @@
+## JMComic 1.4.22 — 2026-12-18
+
+- Add the newly rotated official JMComic API hosts (`www.cdnbtd.me`, `www.cdnutc.club`, `www.cdnutc.cc`) to `allowedHosts`, `tokenAttachment.hosts`, and `formLogin` fallbacks, and prioritize currently healthy mirrors (`www.cdngwc.net`, `www.cdnbtd.me`).
+- Parse `jm3_Server` entries from the dynamic domain discovery payload in addition to `Setting` and `Server`.
+- Relax API probe/discovery timeouts (`requestFirst` 4s → 8s, active-domain/refresh/fallback timeouts 3–4s → 6–8s) so slower healthy mirrors are not aborted prematurely during upstream mirror outages.
+
 ## Kaku Sources — 2026-10-02
 
 - The repository is now Kaku Sources (formerly ComicReader Sources), matching the app's new name. The GitHub repository moved to `jinjideweima/Kaku-Sources`; `index.json` declares its new address in `url`, and Kaku updates saved repositories to it.

@@ -13,8 +13,9 @@
     'https://rup4a04-c02.tos-cn-hongkong.bytepluses.com/newsvr-2025.txt'
   ];
   var FALLBACK_API_DOMAINS = [
-    'www.cdnhjk.net', 'www.cdngwc.club', 'www.cdnhth.club',
-    'www.cdnhjk.cc', 'www.cdnutc.me', 'www.cdngwc.net', 'www.cdngwc.cc'
+    'www.cdngwc.net', 'www.cdnbtd.me', 'www.cdnutc.club', 'www.cdnutc.cc',
+    'www.cdngwc.club', 'www.cdnhjk.net', 'www.cdnhth.club',
+    'www.cdnhjk.cc', 'www.cdnutc.me', 'www.cdngwc.cc'
   ];
   var FALLBACK_IMAGE_HOST = 'https://tencent.jmdanjonproxy.xyz';
   var WEBSITE_BASE = 'https://18comic.vip';
@@ -23,7 +24,7 @@
   var runtimeAppVersion = null;
   var settingLoaded = false;
   var SETTING_MAX_AGE_MS = 6 * 60 * 60 * 1000;
-  var API_DOMAIN_CATALOG_VERSION = '2026-08-28.3';
+  var API_DOMAIN_CATALOG_VERSION = '2026-12-18.1';
   var websiteHTMLCache = {};
   // A mirror can stay in persistent storage after it starts redirecting or
   // stops serving the signed mobile API. Keep short runtime cooldowns so one
@@ -105,19 +106,28 @@
 
   function refreshDomains() {
     var key = crypto.md5(DOMAIN_SERVER_SECRET);
+    function extractDomainsFromPayload(payload) {
+      var jm3Hosts = (payload && Array.isArray(payload.jm3_Server) ? payload.jm3_Server : [])
+        .map(function (entry) { return Array.isArray(entry) ? entry[0] : entry; });
+      return unique(
+        (payload && payload.Setting ? payload.Setting : [])
+          .concat(payload && payload.Server ? payload.Server : [])
+          .concat(jm3Hosts)
+      );
+    }
     function decodedDomains(response) {
       if (!response || response.error || Number(response.status) < 200 || Number(response.status) >= 300) return [];
       try {
         var decoded = crypto.aes256ECBDecryptBase64(String(response.body || '').trim(), key);
         var payload = JSON.parse(decoded);
-        return unique((payload.Setting || []).concat(payload.Server || []));
+        return extractDomainsFromPayload(payload);
       } catch (_) {
         return [];
       }
     }
     if (typeof requestFirst === 'function') {
       var winner = requestFirst(DOMAIN_SERVERS.map(function (url) {
-        return { url: url, method: 'GET', timeout: 4, cachePolicy: 'reloadIgnoringLocalCacheData' };
+        return { url: url, method: 'GET', timeout: 8, cachePolicy: 'reloadIgnoringLocalCacheData' };
       })) || {};
       var winnerDomains = decodedDomains(winner);
       if (winnerDomains.length) {
@@ -127,7 +137,7 @@
     }
     if (typeof requestAll === 'function') {
       var responses = requestAll(DOMAIN_SERVERS.map(function (url) {
-        return { url: url, method: 'GET', timeout: 4, cachePolicy: 'reloadIgnoringLocalCacheData' };
+        return { url: url, method: 'GET', timeout: 8, cachePolicy: 'reloadIgnoringLocalCacheData' };
       })) || [];
       for (var responseIndex = 0; responseIndex < responses.length; responseIndex++) {
         var concurrentDomains = decodedDomains(responses[responseIndex]);
@@ -140,11 +150,11 @@
     }
     for (var i = 0; i < DOMAIN_SERVERS.length; i++) {
       try {
-        var response = fetch(DOMAIN_SERVERS[i], { timeout: 4, cachePolicy: 'reloadIgnoringLocalCacheData' });
+        var response = fetch(DOMAIN_SERVERS[i], { timeout: 8, cachePolicy: 'reloadIgnoringLocalCacheData' });
         if (response.status < 200 || response.status >= 300 || !String(response.body || '').trim()) continue;
         var decoded = crypto.aes256ECBDecryptBase64(String(response.body).trim(), key);
         var payload = JSON.parse(decoded);
-        var domains = unique((payload.Setting || []).concat(payload.Server || []));
+        var domains = extractDomainsFromPayload(payload);
         if (domains.length) {
           storage.set('api_domains', JSON.stringify(domains));
           return domains;
@@ -231,7 +241,7 @@
           url: 'https://' + host + path,
           method: 'GET',
           headers: headers,
-          timeout: 4,
+          timeout: 8,
           cachePolicy: 'reloadIgnoringLocalCacheData',
           requiresJSON: true
         };
@@ -275,7 +285,7 @@
           url: 'https://' + host + path,
           method: 'GET',
           headers: headers,
-          timeout: 3,
+          timeout: 6,
           cachePolicy: 'reloadIgnoringLocalCacheData'
         };
       })) || [];
@@ -320,7 +330,7 @@
       // expensive and could select a faster 2xx JSON error before a healthy
       // encrypted response. A failed remembered host is immediately cleared
       // and cooled down, so only one request pays this bounded fast chance.
-      if (activeDomain) result = attempt([activeDomain], 3);
+      if (activeDomain) result = attempt([activeDomain], 6);
       if (!result) {
         var raceDomains = domains.filter(function (host) { return host !== activeDomain; });
         result = concurrentGET(raceDomains.length ? raceDomains : domains);
@@ -348,7 +358,7 @@
         var refreshedCandidates = usableDomains(unique(refreshed.concat(domains)));
         result = method === 'GET' && typeof requestAll === 'function'
           ? concurrentGET(refreshedCandidates)
-          : attempt(refreshedCandidates.slice(0, 4), 4);
+          : attempt(refreshedCandidates.slice(0, 4), 7);
       }
     }
     if (!result) {
@@ -378,7 +388,7 @@
     if (!loginHost) throw new Error('请先在账号页完成禁漫天堂移动 API 登录');
     try {
       var result = requestOnce(
-        loginHost, path, 'GET', null, API_TOKEN_SECRET, '', 3, true
+        loginHost, path, 'GET', null, API_TOKEN_SECRET, '', 6, true
       );
       storage.set('account_api_domain', result.host);
       return result.data;
@@ -459,7 +469,7 @@
     function postWithVersion(version) {
       var host = accountLoginHost();
       if (!host) throw new Error('请先在账号页完成禁漫天堂移动 API 登录');
-      return requestOnce(host, path, 'POST', fields, API_TOKEN_SECRET, version, 5, true).data;
+      return requestOnce(host, path, 'POST', fields, API_TOKEN_SECRET, version, 8, true).data;
     }
     try {
       return postWithVersion(versionBefore);

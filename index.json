@@ -169,7 +169,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "CQmF1W+ryWYgxOfXJRS5/3Xbo4wt9MYRe+e5uENbu0MNly2CN6xeDMnKSTYnTTiJNZaoBJDiIWEDOUhQKwfZBQ=="
+        "value" : "DbKrp1H7b/Gcu2BU9JVsWPER0B2kSbPZPYqAZdTevXU4h+MyCrVHnVP2swUbiLm4lnx+b3B3fsAemzxq6U1ZCQ=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/wnacg/source.js",
       "version" : "1.1.3"
@@ -318,7 +318,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "huoJm6cMetlMJ1Sa18K4lJjIubAuGJbQX8orNX4t4W+eUn9WoSAgiTe1qmi2bftZsegIYf5PGmlH1xB5cxN1CQ=="
+        "value" : "CWJd9Mwb+QYpRkPL/nLclTmrJm1hsDJTpxTXmWD//BRholX9PvMM0Y2XxEIbE+XgYXxhQpMZ0xUae5xTZsF6DQ=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/baozi/source.js",
       "version" : "1.1.4"
@@ -443,7 +443,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "TAk2Nrk1x+OhaNPbqdpVDu/aJ+JAJC8ztM2MtEmP+DY7aLhFTlPM2Uy6IhWZBBdkSF7S2x+M0OjxdOSZ5CctBA=="
+        "value" : "HRWaIOy3v/ReKJl3pU85CFHS9IPS966Abq5DD47YqHIfHcL+HLX9YUdFVceCgYppLsIOzJkJ3vmjpzK94+hwDw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/copymanga/source.js",
       "version" : "1.1.3"
@@ -667,7 +667,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "v/RmtqrMvm5jImZLcueV2r/XfFv09hlqXQPE8/pNhgfSfKl5oj8CAIPSkEJC1tuEH8Q42+eKhYpJRLj65NU9DQ=="
+        "value" : "Txs7HGvkwrUmFgRSeTQU4rU1jWs9hokRjVhe/xsG9YWw3HvyR7Y3JOR66rHrMiYzu7eRwMbUPRlMvSvWdL6cCw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/ehentai/source.js",
       "version" : "1.5.4"
@@ -832,7 +832,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "CcFS+cO2CouCnRCClmvmJdLrfqoDle1GwpHb4EI/uBbtc7J6CLpf8cty1m8zf/1P2E5fQuLtIuaTJbDFqm6OCg=="
+        "value" : "vpYghUD2/62cDEcX+I9vCfbB8UfxJOamk/FUGUR/9g2WHOhdPxGHK7ixoxdrPBdm8pXzF632AXAkHEGxVgqgBg=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/mangabz/source.js",
       "version" : "1.1.3"
@@ -841,9 +841,12 @@
       "allowedHosts" : [
         "18comic.vip",
         "*.18comic.vip",
+        "www.cdngwc.net",
+        "www.cdnbtd.me",
+        "www.cdnutc.club",
+        "www.cdnutc.cc",
         "www.cdnhth.club",
         "www.cdngwc.cc",
-        "www.cdngwc.net",
         "www.cdngwc.club",
         "www.cdnhjk.cc",
         "www.cdnhjk.net",
@@ -878,7 +881,11 @@
         "formLogin" : {
           "encoding" : "urlEncoded",
           "fallbackURLs" : [
+            "https://www.cdnbtd.me/login",
+            "https://www.cdnutc.club/login",
+            "https://www.cdnutc.cc/login",
             "https://www.cdngwc.club/login",
+            "https://www.cdnhjk.net/login",
             "https://www.cdnhth.club/login",
             "https://www.cdnhjk.cc/login",
             "https://www.cdnutc.me/login"
@@ -900,16 +907,19 @@
             "secretSuffix" : "185Hcomic3PAPP7R"
           },
           "tokenJSONPath" : "s",
-          "url" : "https://www.cdnhjk.net/login",
+          "url" : "https://www.cdngwc.net/login",
           "usernameField" : "username"
         },
         "persistentWebLogin" : true,
         "tokenAttachment" : {
           "hosts" : [
             "18comic.vip",
+            "www.cdngwc.net",
+            "www.cdnbtd.me",
+            "www.cdnutc.club",
+            "www.cdnutc.cc",
             "www.cdnhth.club",
             "www.cdngwc.cc",
-            "www.cdngwc.net",
             "www.cdngwc.club",
             "www.cdnhjk.cc",
             "www.cdnhjk.net",
@@ -1016,14 +1026,14 @@
       "publisher" : "Kaku Sources Contributors",
       "publisherURL" : "https://github.com/jinjideweima/Kaku-Sources",
       "scriptURL" : "sources/jmcomic/source.js",
-      "sha256" : "3ddfedaa12199b076e510b7732102287c8547fa992eaa83f7b9ff18c527c3a01",
+      "sha256" : "7277c9063d68b0e86a98ebb20bf46034062e884c7227443a6edb0a0a9cdc4bf5",
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "rVkW/+ioeKHRk+OFES0C0V0uC3FXeg/62LeRbMSrnpeYsP+9H/IKPUtClhGsmM6I0ZC2hdJA+VZ7rDcFQ3PdBA=="
+        "value" : "U9b8eKfHyL+mPmy19YQ4fqF7PQVTcdmUkyHoB+eYx6edOWhBQEOEJggyUnz3h8ydI0Yo3tQX4+dPlbuedkeTBw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/jmcomic/source.js",
-      "version" : "1.4.21"
+      "version" : "1.4.22"
     },
     {
       "allowedHosts" : [
@@ -1109,7 +1119,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "pMhbGPb5ZWvTsNPOfaJianuzpKSkbsC9pw+IJotlLL4JhWEEjpzl2cq7+xB/Xez1tOJPWHxHcLOQ+B51HPeeDQ=="
+        "value" : "R9lH6y9sISUqtcaJfUFbrXvJub7pWlW7qp7mRDPJdVWKlVbRzTfAAgrSMxIxWoEQqjxWPbdLTFKenL8wqWiwBA=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/kmoe/source.js",
       "version" : "1.2.10"
