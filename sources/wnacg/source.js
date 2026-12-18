@@ -824,6 +824,17 @@
     return match ? match[1] : trim(value);
   }
 
+  function seriesBadgesFromElement(root) {
+    if (!root) return { isSeries: false, statusText: '', badge: '' };
+    var isSeries = !!root.selectFirst('.sr_ctag');
+    var statusNode = root.selectFirst('.sr_stag');
+    var statusText = statusNode ? trim(statusNode.text()) : '';
+    var parts = [];
+    if (isSeries) parts.push('合集');
+    if (statusText) parts.push(statusText);
+    return { isSeries: isSeries, statusText: statusText, badge: parts.join(' · ') };
+  }
+
   function mangaFromCard(card, base, categoryTitle) {
     var anchor = card.selectFirst('.title a') || card.selectFirst('.pic_box a') || card.selectFirst('a[href*="aid-"]');
     var image = card.selectFirst('.pic_box img') || card.selectFirst('img');
@@ -834,11 +845,19 @@
     if (!id || !title) return null;
     var infoText = textOf(card, '.info_col');
     var pagesMatch = infoText.match(/(\d+)\s*(?:[Pp]|張圖片|张图片)/);
+    var chaptersMatch = infoText.match(/(\d+)\s*[話话]/);
     var dateMatch = infoText.match(/\b(\d{4}-\d{1,2}-\d{1,2})\b/);
+    var badges = seriesBadgesFromElement(card);
+    var favCount = favoriteCountFromCard(card);
     var info = {};
     if (pagesMatch) info.pages = pagesMatch[1];
+    if (chaptersMatch) info.chapters = chaptersMatch[1];
     if (dateMatch) info.updatedAt = dateMatch[1];
     if (categoryTitle) info.category = categoryTitle;
+    if (badges.badge) info.seriesBadge = badges.badge;
+    if (badges.isSeries) info.isSeries = '1';
+    if (favCount) info.favorites = favCount;
+    var status = /連載|连载/.test(badges.statusText) ? 'ongoing' : 'completed';
     return {
       id: id,
       url: pathOnly(href || ('/photos-index-aid-' + id + '.html')),
@@ -846,7 +865,7 @@
       coverURL: image ? absoluteURL(image.attr('data-original') || image.attr('data-src') || image.attr('src'), base) : null,
       author: null,
       genres: [],
-      status: 'completed',
+      status: status,
       info: info
     };
   }
@@ -1091,14 +1110,68 @@
     return { items: items, hasNextPage: hasNextPage(result.doc) || items.length >= 20 };
   }
 
+  function tagPagePath(tag, page) {
+    var p = Math.max(1, Number(page || 1));
+    // WNACG encodes literal '-' inside tags as '_!_' because '-' separates path parameters.
+    var encoded = encodeURIComponent(String(tag || '').replace(/-/g, '_!_'));
+    if (p > 1) return '/albums-index-page-' + p + '-tag-' + encoded + '.html';
+    return '/albums-index-tag-' + encoded + '.html';
+  }
+
+  function directCodeAlbumID(rawQuery) {
+    var q = trim(rawQuery);
+    var match = q.match(/^(?:wnacg\s*[-:#：]?\s*)(\d{1,12})$/i);
+    if (match) return match[1].replace(/^0+/, '') || match[1];
+    if (/^\d{4,12}$/.test(q)) return q.replace(/^0+/, '') || q;
+    return '';
+  }
+
   function searchListing(page, query, filters) {
     var section = filterValue(filters, 'home_section', '');
     var category = filterValue(filters, 'category_id', '') || categoryForSection(section);
-    if (!trim(query)) return listing(page, category, filters);
+    var q = trim(query);
+    if (!q) return listing(page, category, filters);
     var p = Math.max(1, Number(page || 1));
-    var path = '/search/index.php?q=' + encodeURIComponent(trim(query)) + '&p=' + p + '&f=_all&syn=yes';
+
+    // Exact official tag listing (/albums-index-tag-xxx.html) for tag taps.
+    var tagMatch = q.match(/^tag\s*[：:]\s*(.+)$/i);
+    if (tagMatch && trim(tagMatch[1])) {
+      var rawTag = trim(tagMatch[1]);
+      var tagResult = request(tagPagePath(rawTag, p), sortCookie(filters));
+      var tagItems = parseCards(tagResult.doc, tagResult.base);
+      if (tagItems.length || p > 1) {
+        return { items: tagItems, hasNextPage: hasNextPage(tagResult.doc) || tagItems.length >= 20 };
+      }
+      // If a rare tag slug fails on the tag route, fall back to site search.
+      q = rawTag;
+    }
+
+    // Direct code lookup (wnacg414660 or 414660): official /search redirects to the detail page.
+    var codeID = directCodeAlbumID(q);
+    if (codeID && p === 1) {
+      try {
+        var directResult = request('/photos-index-aid-' + codeID + '.html');
+        if (directResult.doc.selectFirst('.uwconn') || directResult.doc.selectFirst('#bodywrap.userwrap h2')) {
+          var detailCard = parseDetails({ id: codeID, url: '/photos-index-aid-' + codeID + '.html', title: '' }, directResult, { includePopular: false });
+          if (detailCard && detailCard.title) {
+            return { items: [detailCard], hasNextPage: false };
+          }
+        }
+      } catch (_) {}
+    }
+
+    var path = '/search/index.php?q=' + encodeURIComponent(q) + '&p=' + p + '&f=_all&syn=yes';
     var result = request(path, sortCookie(filters));
     var items = parseCards(result.doc, result.base);
+    if (!items.length && p === 1 && (result.doc.selectFirst('.uwconn') || result.doc.selectFirst('#bodywrap.userwrap h2'))) {
+      var redirectedID = albumID(String(result.response.url || '')) || codeID;
+      if (redirectedID) {
+        var redirectedDetail = parseDetails({ id: redirectedID, url: '/photos-index-aid-' + redirectedID + '.html', title: '' }, result, { includePopular: false });
+        if (redirectedDetail && redirectedDetail.title) {
+          return { items: [redirectedDetail], hasNextPage: false };
+        }
+      }
+    }
     return { items: items, hasNextPage: hasNextPage(result.doc) || items.length >= 20 };
   }
 
@@ -1165,6 +1238,10 @@
     };
   }
 
+  var detailChapterCache = {};
+  var popularRecCache = {};
+  var POPULAR_REC_TTL_MS = 10 * 60 * 1000;
+
   function detailPath(manga) {
     return '/photos-index-aid-' + albumID(manga.id || manga.url) + '.html';
   }
@@ -1180,13 +1257,190 @@
   }
 
   function parseDescription(doc) {
-    var paragraph = doc.selectFirst('.uwconn > p') || doc.selectFirst('.uwconn p');
-    if (!paragraph) return null;
-    var text = trim(paragraph.text()).replace(/^(?:简介|簡介)\s*[：:]\s*/i, '').trim();
-    return text || null;
+    var candidates = doc.select('.uwconn > p, .uwconn p');
+    var fallback = '';
+    for (var i = 0; i < candidates.length; i++) {
+      var node = candidates[i];
+      if (String(node.attr('id') || '') === 'rm-state') continue;
+      var raw = trim(node.text());
+      if (!raw) continue;
+      var cleaned = raw.replace(/^(?:简介|簡介)\s*[：:]\s*/i, '').trim();
+      if (!cleaned || /^(?:暂无简介|暫無簡介|无简介|無簡介|无|無|none|n\/a)$/i.test(cleaned)) continue;
+      if (/^(?:简介|簡介)\s*[：:]/i.test(raw)) return cleaned;
+      if (!fallback) fallback = cleaned;
+    }
+    return fallback || null;
   }
 
-  function parseDetails(manga, result) {
+  function parseDateMillis(text) {
+    var match = String(text || '').match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+    if (!match) return null;
+    var parsed = Date.parse(match[1] + '-' + ('0' + match[2]).slice(-2) + '-' + ('0' + match[3]).slice(-2) + 'T00:00:00Z');
+    return isFinite(parsed) ? parsed : null;
+  }
+
+  function parseChapterCardsFromDoc(doc, base) {
+    var chapters = [];
+    var seen = {};
+
+    // Primary: desktop ?mode=grid cards (include cover thumbnail, episode label, title, pages & date).
+    doc.select('.sr_tb li.gallary_item[data-chid]').forEach(function (item, idx) {
+      var chid = trim(item.attr('data-chid'));
+      if (!chid || seen[chid]) return;
+      seen[chid] = true;
+      var epText = textOf(item, '.sr_ep');
+      var epMatch = epText.match(/(\d+)/);
+      var number = epMatch ? Number(epMatch[1]) : (idx + 1);
+      var titleAnchor = item.selectFirst('.title a') || item.selectFirst('.pic_box a');
+      var rawTitle = trim((titleAnchor ? (titleAnchor.attr('title') || titleAnchor.text()) : '') || ('第' + number + '话'));
+      var coverImg = item.selectFirst('.pic_box img') || item.selectFirst('img');
+      var coverURL = coverImg ? absoluteURL(coverImg.attr('data-original') || coverImg.attr('data-src') || coverImg.attr('src'), base) : null;
+      var infoCol = textOf(item, '.info_col').replace(/[，,]\s*/g, ' · ');
+      var displayName = epText && rawTitle.indexOf(epText) !== 0
+        ? (epText + ' · ' + rawTitle)
+        : rawTitle;
+      chapters.push({
+        id: chid,
+        url: '/photos-index-aid-' + chid + '.html',
+        name: displayName,
+        number: number,
+        dateUpload: parseDateMillis(infoCol),
+        scanlator: epText || ('第' + number + '话'),
+        coverURL: coverURL || null,
+        subtitle: infoCol || null
+      });
+    });
+
+    if (chapters.length) return chapters;
+
+    // Fallback: desktop list mode (.sr_compact a[data-chid]).
+    doc.select('.sr_compact a[data-chid]').forEach(function (anchor, idx) {
+      var chid = trim(anchor.attr('data-chid'));
+      if (!chid || seen[chid]) return;
+      seen[chid] = true;
+      var text = trim(anchor.text());
+      var titleAttr = trim(anchor.attr('title'));
+      var epMatch = (text || titleAttr).match(/第\s*(\d+)\s*[話话]/);
+      var number = epMatch ? Number(epMatch[1]) : (idx + 1);
+      var metaMatch = titleAttr.match(/(\d+\s*[Pp])(?:\s+(\d{4}-\d{1,2}-\d{1,2}))?/);
+      var subtitleParts = [];
+      if (metaMatch && metaMatch[1]) subtitleParts.push(metaMatch[1].replace(/\s+/g, ''));
+      if (metaMatch && metaMatch[2]) subtitleParts.push(metaMatch[2]);
+      chapters.push({
+        id: chid,
+        url: '/photos-index-aid-' + chid + '.html',
+        name: text || ('第' + number + '话'),
+        number: number,
+        dateUpload: parseDateMillis(titleAttr),
+        scanlator: '第' + number + '话',
+        coverURL: null,
+        subtitle: subtitleParts.length ? subtitleParts.join(' · ') : null
+      });
+    });
+
+    return chapters;
+  }
+
+  function parseSeriesHeaderFromDoc(doc, base) {
+    var pub = doc.selectFirst('#sr_pub');
+    if (!pub) return null;
+    var total = parseInt(pub.attr('data-total'), 10);
+    var per = parseInt(pub.attr('data-per'), 10) || 12;
+    var page1 = parseChapterCardsFromDoc(doc, base);
+    return {
+      total: isFinite(total) && total > 0 ? total : page1.length,
+      per: per > 0 ? per : 12,
+      page1: page1,
+      base: base
+    };
+  }
+
+  function parseRecommendationRail(wrap, base) {
+    var items = [];
+    var seen = {};
+    wrap.select('a.ar_item[href*="aid-"]').forEach(function (anchor) {
+      var href = anchor.attr('href') || anchor.attr('abs:href') || '';
+      var id = albumID(href);
+      var title = trim(anchor.attr('title') || textOf(anchor, '.ar_title'));
+      if (!id || !title || seen[id]) return;
+      seen[id] = true;
+      var img = anchor.selectFirst('.ar_cover img') || anchor.selectFirst('img');
+      var badges = seriesBadgesFromElement(anchor);
+      var info = {};
+      if (badges.badge) info.seriesBadge = badges.badge;
+      if (badges.isSeries) info.isSeries = '1';
+      items.push({
+        id: id,
+        url: pathOnly(href || ('/photos-index-aid-' + id + '.html')),
+        title: title,
+        coverURL: img ? absoluteURL(img.attr('data-original') || img.attr('data-src') || img.attr('src'), base) : null,
+        author: null,
+        genres: [],
+        status: /連載|连载/.test(badges.statusText) ? 'ongoing' : 'completed',
+        info: info
+      });
+    });
+    return items;
+  }
+
+  function rankingCategoryIDForLabel(categoryLabel) {
+    var value = trim(categoryLabel);
+    if (!value) return '0';
+    if (/CG/i.test(value)) return '2';
+    if (/AI/i.test(value)) return '37';
+    if (/3D/i.test(value)) return /漢化|汉化/.test(value) ? '23' : '22';
+    if (/Cosplay|寫真|写真/i.test(value)) return '3';
+    if (/韓國|韩国/.test(value)) return /漢化|汉化/.test(value) ? '20' : '19';
+    if (/單行本|单行本/.test(value)) {
+      if (/漢化|汉化/.test(value)) return '9';
+      if (/日語|日语/.test(value)) return '13';
+      if (/English/i.test(value)) return '17';
+      return '6';
+    }
+    if (/雜誌|杂志|短篇/.test(value)) {
+      if (/漢化|汉化/.test(value)) return '10';
+      if (/日語|日语/.test(value)) return '14';
+      if (/English/i.test(value)) return '18';
+      return '7';
+    }
+    if (/同人/.test(value)) {
+      if (/漢化|汉化/.test(value)) return '1';
+      if (/日語|日语/.test(value)) return '12';
+      if (/English/i.test(value)) return '16';
+      return '5';
+    }
+    return '0';
+  }
+
+  function popularRecommendationsForCategory(categoryLabel, excludeID) {
+    var cateID = rankingCategoryIDForLabel(categoryLabel);
+    var now = Date.now();
+    var cached = popularRecCache[cateID];
+    var list = null;
+    if (cached && (now - cached.at) < POPULAR_REC_TTL_MS && cached.items.length) {
+      list = cached.items;
+    } else {
+      try {
+        var state = rankingState(1, 'wnacg:' + cateID, 'month');
+        list = (state.entries || []).map(function (entry) {
+          var item = entry.manga;
+          if (!item) return null;
+          var info = Object.assign({}, item.info || {});
+          var fav = favoriteCountFromText(entry.score);
+          if (fav && !info.favorites) info.favorites = fav;
+          return Object.assign({}, item, { info: info });
+        }).filter(Boolean);
+        if (list.length) popularRecCache[cateID] = { at: now, items: list };
+      } catch (_) {
+        list = cached ? cached.items : [];
+      }
+    }
+    var filtered = (list || []).filter(function (item) { return item && item.id !== excludeID; });
+    return filtered.slice(0, 6);
+  }
+
+  function parseDetails(manga, result, options) {
+    var opts = options || {};
     var doc = result.doc;
     var id = albumID(manga.id || manga.url);
     var title = textOf(doc, '#bodywrap.userwrap h2') || textOf(doc, '.userwrap h2') || textOf(doc, 'h2') || manga.title;
@@ -1195,22 +1449,81 @@
     var category = metadata['分类'] || metadata['分類'] || '';
     var pagesText = metadata['页数'] || metadata['頁數'] || '';
     var pageMatch = pagesText.match(/\d+/);
+    var chaptersText = metadata['章节'] || metadata['章節'] || '';
+    var chaptersMatch = chaptersText.match(/\d+/);
+    var favoritesText = metadata['收藏'] || '';
+    var favoritesMatch = favoritesText.replace(/,/g, '').match(/\d+/);
+    var statusText = metadata['状态'] || metadata['狀態'] || '';
+    var codeText = metadata['编号'] || metadata['編號'] || '';
+    var codeNumberMatch = codeText.match(/(\d+)/);
+    var codeNumber = codeNumberMatch ? codeNumberMatch[1] : id;
     var uploader = textOf(doc, '.uwuinfo > a p') || textOf(doc, '.uwuinfo a');
     var posted = metadata['创建时间'] || metadata['創建時間']
       || metadata['上传时间'] || metadata['上傳時間']
       || metadata['发布时间'] || metadata['發佈時間'] || '';
+
     var tags = [];
-    var seen = {};
-    doc.select('.addtags a.tagshow, a.tagshow').forEach(function (tag) {
+    var seenTags = {};
+    doc.select('.addtags a.tagshow').forEach(function (tag) {
+      if (tag.attr('data-chid')) return;
       var value = trim(tag.text());
-      if (value && !seen[value]) { seen[value] = true; tags.push(value); }
+      if (value && !seenTags[value]) { seenTags[value] = true; tags.push(value); }
     });
+
+    var seriesHeader = parseSeriesHeaderFromDoc(doc, result.base);
+    if (seriesHeader) {
+      detailChapterCache[id] = seriesHeader;
+    } else {
+      delete detailChapterCache[id];
+    }
+
+    var relatedMangas = [];
+    var recommendations = [];
+    doc.select('.ar_wrap').forEach(function (wrap) {
+      var heading = textOf(wrap, '.ar_hd');
+      var parsed = parseRecommendationRail(wrap, result.base);
+      if (!parsed.length) return;
+      if (/看過|看过/.test(heading)) {
+        relatedMangas = parsed;
+      } else if (/相似/.test(heading)) {
+        recommendations = parsed;
+      } else if (!relatedMangas.length) {
+        relatedMangas = parsed;
+      } else if (!recommendations.length) {
+        recommendations = parsed;
+      }
+    });
+
+    var popularRecs = opts.includePopular === false
+      ? []
+      : popularRecommendationsForCategory(category, id);
+
     var info = {};
-    if (pageMatch) info.pages = pageMatch[0];
+    var isSeries = !!seriesHeader || !!chaptersMatch || /合集/.test(category);
+    if (chaptersMatch) {
+      info.chapters = chaptersMatch[0];
+    } else if (seriesHeader && seriesHeader.total > 0) {
+      info.chapters = String(seriesHeader.total);
+    } else if (pageMatch) {
+      info.pages = pageMatch[0];
+    }
     if (category) info.category = category;
+    if (favoritesMatch) info.favorites = favoritesMatch[0];
+    if (codeNumber) {
+      info.codeNumber = codeNumber;
+      info.wnacgID = 'wnacg' + codeNumber;
+    }
+    if (statusText) info.seriesStatus = statusText;
+    if (isSeries) {
+      info.isSeries = '1';
+      info.seriesBadge = statusText ? ('合集 · ' + statusText) : '合集';
+    }
     if (uploader) info.uploader = uploader;
     if (posted) info.posted = posted;
-    info.contentKind = 'gallery';
+    info.contentKind = isSeries ? 'series' : 'gallery';
+
+    var mangaStatus = /連載|连载/.test(statusText) ? 'ongoing' : 'completed';
+
     return {
       id: id,
       url: detailPath(manga),
@@ -1220,9 +1533,82 @@
       author: uploader || null,
       description: parseDescription(doc),
       genres: tags,
-      status: 'completed',
+      status: mangaStatus,
+      relatedMangas: relatedMangas.length ? relatedMangas : null,
+      recommendations: recommendations.length ? recommendations : null,
+      popularRecommendations: popularRecs.length ? popularRecs : null,
       info: info
     };
+  }
+
+  function loadSeriesChapters(manga) {
+    var id = albumID(manga.id || manga.url);
+    var cached = detailChapterCache[id];
+    if (!cached) {
+      var firstRes = request('/photos-index-aid-' + id + '.html?mode=grid');
+      cached = parseSeriesHeaderFromDoc(firstRes.doc, firstRes.base);
+      if (cached) detailChapterCache[id] = cached;
+    }
+    if (!cached || !cached.page1.length) {
+      return [{ id: id, url: detailPath(manga), name: manga.title || '全部', number: 1 }];
+    }
+
+    var all = cached.page1.slice();
+    var seen = {};
+    all.forEach(function (ch) { seen[ch.id] = true; });
+
+    var total = cached.total || all.length;
+    var per = cached.per || 12;
+    var totalPages = Math.ceil(total / per);
+    // Fetch remaining grid pages (covers + page counts + dates) for multi-page series.
+    var maxGridPages = Math.min(totalPages, 15);
+    for (var p = 2; p <= maxGridPages && all.length < total; p++) {
+      try {
+        var pageRes = request('/photos-index-aid-' + id + '-page-' + p + '-mode-grid.html');
+        var pageItems = parseChapterCardsFromDoc(pageRes.doc, pageRes.base);
+        if (!pageItems.length) break;
+        pageItems.forEach(function (ch) {
+          if (!seen[ch.id]) { seen[ch.id] = true; all.push(ch); }
+        });
+      } catch (_) {
+        break;
+      }
+    }
+
+    // For extraordinarily long series (> 180 chapters), supplement any remaining via JSON endpoint.
+    var jsonPage = maxGridPages + 1;
+    while (all.length < total && jsonPage <= 60) {
+      try {
+        var apiRes = request('/?ctl=photos&act=chapters&sid=' + encodeURIComponent(id) + '&page=' + jsonPage + '&order=asc');
+        var json = JSON.parse(String(apiRes.response.body || '{}'));
+        var list = Array.isArray(json.list) ? json.list : [];
+        if (!list.length) break;
+        list.forEach(function (entry) {
+          var chid = String(entry.id || '');
+          if (!chid || seen[chid]) return;
+          seen[chid] = true;
+          var num = Number(entry.idx || (all.length + 1));
+          var ep = '第' + num + '话';
+          var rawTitle = trim(entry.name || ep);
+          all.push({
+            id: chid,
+            url: '/photos-index-aid-' + chid + '.html',
+            name: rawTitle.indexOf(ep) === 0 ? rawTitle : (ep + ' · ' + rawTitle),
+            number: num,
+            dateUpload: null,
+            scanlator: ep,
+            coverURL: null,
+            subtitle: null
+          });
+        });
+        if (json.ended) break;
+        jsonPage += 1;
+      } catch (_) {
+        break;
+      }
+    }
+
+    return all.length ? all : [{ id: id, url: detailPath(manga), name: manga.title || '全部', number: 1 }];
   }
 
   function pageURLs(body) {
@@ -1434,13 +1820,11 @@
 
     getRankings: function (page, kind, period) { return rankingState(page, kind, period); },
 
-    getMangaDetails: function (manga) { return parseDetails(manga, request(detailPath(manga))); },
+    getMangaDetails: function (manga) { return parseDetails(manga, request(detailPath(manga) + '?mode=grid')); },
 
-    getHighResolutionCover: function (manga) { return parseDetails(manga, request(detailPath(manga))); },
+    getHighResolutionCover: function (manga) { return parseDetails(manga, request(detailPath(manga)), { includePopular: false }); },
 
-    getChapterList: function (manga) {
-      return [{ id: albumID(manga.id || manga.url), url: detailPath(manga), name: manga.title || '全部', number: 1 }];
-    },
+    getChapterList: function (manga) { return loadSeriesChapters(manga); },
 
     getPageList: function (chapter) {
       var id = albumID(chapter.id || chapter.url);

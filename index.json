@@ -166,14 +166,14 @@
       "publisher" : "Kaku Sources Contributors",
       "publisherURL" : "https://github.com/jinjideweima/Kaku-Sources",
       "scriptURL" : "sources/wnacg/source.js",
-      "sha256" : "ca85c11043af880336ed5b8eab9d6480c093e64d1def8247e9ea23143bdde0bd",
+      "sha256" : "f0afb9094bb69208b60651ee297bb6971eaa5d5b31f2c2ae9ead943bb7e9a384",
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "i2Xtg5dAssRF5j1aleVqhy+TgEJSxcCyQhDudjDLhcSU2DG9vLr2f8p3m2l1Vvh1j5bXKxMmtt28YXjR1aBlAA=="
+        "value" : "GRnBRhzaueYgvOyhqiazTYn28Q0qgx2u1obgwvlxjtV8HE1AisezgLN8h/a+D3XMczLhcn/jZommuuR56M0XBw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/wnacg/source.js",
-      "version" : "1.1.4"
+      "version" : "1.1.5"
     },
     {
       "allowedHosts" : [
@@ -319,7 +319,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "n3IilkAUv0f4UWy6J7/LngNb6GgT3GUjsOY5brQthAB9ua7sKbqUSvAxyxoJpJJWbpix5aAgWjvlrC5Cia4kCg=="
+        "value" : "zDEwdw3FejLb/Y4DWfLlTv9hEpsutdbnvByJEq0Jtmr5GnyYxSSmntucMpKAJDce6UDm9/uWbBRlv7TSbRsaAg=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/baozi/source.js",
       "version" : "1.1.5"
@@ -445,7 +445,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "CUj0NI25hvGnjHh0jO+WKu/DDDiEeYV+OoNGDhHY8/zfohGgQNfOKcjj/F/eVLBFcF0WVbSOJoR9MXklaD0qAw=="
+        "value" : "qQv83iozavUqJxkftBD3muUyuYZks+Sr2hrF9yxjllmWt2ESU37ecjJJ1gSdQRAxCRtXx9rsARX+Sz61o6ADBQ=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/copymanga/source.js",
       "version" : "1.1.4"
@@ -669,7 +669,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "c65QmxfqKYSAvNBEH8fP3NYOoLykzCz9QrwoUUwI3EFprNMcibfV7ak8moLaSPs+bz4ZN9TKb04JorfoW0IQBQ=="
+        "value" : "nKPlE1x+wW4go1ywCkHJAt0ey8zgJsYJGHV6KH4PqYZzP59SO+cWnZ9qTIXRi5xON9vXDrAzlvTsA/+nsob1Ag=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/ehentai/source.js",
       "version" : "1.5.4"
@@ -834,7 +834,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "3tgne4GkvLkthkp/69A90vwqde4wy1y4gvDh7iapFAoy4LLhb6/p5vdzxYyi5aWWme6XemURGZ4CspV3KnWOCA=="
+        "value" : "GQUG1+kyF/wfR/Z16w8YgbzLTFYLIal9epPqIWJhvurDHTAXqq6Fm9zhoPLMR3qcHC5GwIs5++hypN+d0iJlDg=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/mangabz/source.js",
       "version" : "1.1.4"
@@ -1032,7 +1032,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "j1O4NlQUAZCRBYWku93oD3IO8jQ+2ZWtD8vWNxpGXx0K8QbTCobzLMal4fS52pZYfE6seb38/FtcYzo/pgMnDw=="
+        "value" : "PIEUkkDQXTx8viHngU1BB+bsxVWq7ZChqPNgxgmbrqfgKdJZQ32zqF/IB424zoxKEPuf/Un7qP1gGeVBsg7PCQ=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/jmcomic/source.js",
       "version" : "1.4.22"
@@ -1121,7 +1121,7 @@
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "sZndBwyH29WmJ07uPTZRt1wWEZFdSvFEhTYTLq/6nxf5PdV9phj4YcHbY4G3kS42SOQGOTO4kR/9DJAc4B53Bw=="
+        "value" : "S+jz79LFZBno8GYfR0qzS0dHHrxiqEu0hPyKCcW/3KhAYLD8UqFUiR6fCXpGRpftfZ1gitzodscdxjUbmG/EAw=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/kmoe/source.js",
       "version" : "1.2.10"

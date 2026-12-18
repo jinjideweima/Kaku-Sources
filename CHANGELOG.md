@@ -1,3 +1,9 @@
+## WNACG 1.1.5 — 2026-12-18
+
+- Support WNACG multi-chapter series (`合集`) via `?mode=grid` chapter parsing (cover thumbnails, episode numbers, page counts, dates) with automatic pagination and JSON fallback (`ctl=photos&act=chapters`).
+- Parse full detail metadata (`章節`, `收藏`, `編號`, `狀態`, `合集/連載中` badges), fix description extraction past `#rm-state`, exclude chapter links from tag extraction, and include all three recommendation rails (`看过这本的人也看了`, `相似标签推荐`, `热门推荐`).
+- Support exact tag search (`tag:xxx` via `/albums-index-tag-...`) and direct `wnacg` numeric code lookup (`wnacg414660`) in search.
+
 ## Source Reliability Polish (Baozi 1.1.5 / WNACG 1.1.4 / MangaBZ 1.1.4 / CopyManga 1.1.4) — 2026-12-18
 
 - **Baozi 1.1.5**: Prioritize healthy site mirrors (`twmanga` / `webmota`) ahead of `baozimh.com` while keeping account requests pinned to `www.baozimh.com`; relax mirror timeouts (6s/3s → 10s/6s) and add `requestFirst` concurrent cold-start failover.
