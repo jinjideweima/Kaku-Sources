@@ -12,11 +12,11 @@
 (function () {
   var ACCOUNT_MIRROR = { id: 'baozimh', tw: 'https://www.baozimh.com', cn: 'https://cn.baozimh.com' };
   var SITE_MIRRORS = [
-    { id: 'twmanga', tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' },
+    ACCOUNT_MIRROR,
     { id: 'webmota', tw: 'https://www.webmota.com', cn: 'https://cn.webmota.com' },
+    { id: 'twmanga', tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' },
     { id: 'kukuc', tw: 'https://www.kukuc.co', cn: 'https://cn.kukuc.co' },
-    { id: 'dinnerku', tw: 'https://www.dinnerku.com', cn: 'https://cn.dinnerku.com' },
-    ACCOUNT_MIRROR
+    { id: 'dinnerku', tw: 'https://www.dinnerku.com', cn: 'https://cn.dinnerku.com' }
   ];
   var READER_MIRRORS = [
     { id: 'twmanga', tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' },
@@ -163,7 +163,8 @@
     }
     return {
       headers: headers,
-      timeout: mirrorFailureCount(group, mirror.id) > 0 ? 6 : 10,
+      timeout: group === 'site' ? (mirror === ACCOUNT_MIRROR ? 6 : 3)
+        : mirrorFailureCount(group, mirror.id) > 0 ? 6 : 10,
       // 普通首页、详情、章节与图片解析必须保持无 Cookie。账号接入使用同一
       // URLSession，但 Cookie 只允许出现在下面 requestAccount 的官网请求里。
       handleCookies: false
@@ -175,6 +176,7 @@
     var body = String((response && response.body) || '');
     if (status < 200 || status >= 400 || !body.trim()) return false;
     if (/cf-chl-|just a moment|attention required|cloudflare/i.test(body)) return false;
+    if (kind === 'home') return /index-recommend-items/i.test(body) && /comics-card/i.test(body);
     if (kind === 'api') {
       try { return Array.isArray(JSON.parse(body).items); } catch (e) { return false; }
     }
@@ -195,7 +197,11 @@
 
   function requestWithMirrors(group, mirrors, value, kind) {
     var path = requestPathOf(value);
-    var ordered = mirrorOrder(group, mirrors);
+    // Always consult the official catalog first, even if a previously
+    // active alternate or a stale cooldown was saved by an older release.
+    var ordered = group === 'site' ? [ACCOUNT_MIRROR].concat(
+      mirrorOrder(group, mirrors.slice(1))
+    ) : mirrorOrder(group, mirrors);
     var lastFailure = '';
     var triedIDs = {};
 
@@ -211,7 +217,7 @@
     // concurrently so a 403/stalled host never adds a serial timeout upfront.
     var activeID = storage.get('active_' + group + '_mirror_' + languageValue());
     var hasHealthyActive = Boolean(activeID) && !mirrorIsCooling(group, activeID);
-    if (!hasHealthyActive && ordered.length > 1 && typeof requestFirst === 'function') {
+    if (group !== 'site' && !hasHealthyActive && ordered.length > 1 && typeof requestFirst === 'function') {
       var raceList = ordered.slice(0, 4);
       var specs = raceList.map(function (mirror) {
         var base = mirrorBase(mirror);
@@ -255,18 +261,30 @@
       if (triedIDs[mirror.id]) continue;
       var base = mirrorBase(mirror);
       var mappedPath = mappedPathFor(base);
+      var response;
       try {
-        var response = fetch(base + mappedPath, requestOptions(mirror, group, kind));
-        if (responseIsUsable(response, kind)) {
-          markMirrorSuccess(group, mirror);
-          return { response: response, mirror: mirror, base: base, path: mappedPath };
-        }
-        markMirrorFailure(group, mirror);
-        lastFailure = mirror.id + ': HTTP ' + String(response.status || 0);
+        response = fetch(base + mappedPath, requestOptions(mirror, group, kind));
       } catch (error) {
         markMirrorFailure(group, mirror);
-        lastFailure = mirror.id + ': ' + String(error && error.message ? error.message : error);
+        lastFailure = mirror.id + ' 连接失败';
+        continue;
       }
+      if (group === 'site') {
+        // A verification or permission response is definitive. Do not retry
+        // against alternates, collect cookies or treat it as an empty catalog.
+        if (/challenge_required|正在验证浏览器|正在驗證瀏覽器|cf-chl-/i.test(response.body || '')) {
+          throw new Error('包子漫画官网需要浏览器验证，请在浏览器中打开官网。');
+        }
+        if ([401, 403, 429].indexOf(response.status) >= 0) {
+          throw new Error('包子漫画暂时拒绝访问（HTTP ' + response.status + '），请稍后重试。');
+        }
+      }
+      if (responseIsUsable(response, kind)) {
+        markMirrorSuccess(group, mirror);
+        return { response: response, mirror: mirror, base: base, path: mappedPath };
+      }
+      markMirrorFailure(group, mirror);
+      lastFailure = mirror.id + ': HTTP ' + String(response.status || 0);
     }
     var target = group === 'app_reader' ? 'APP 阅读接口' : '主站';
     throw new Error('包子漫画' + target + '与备用域名均不可用（' + lastFailure + '）');

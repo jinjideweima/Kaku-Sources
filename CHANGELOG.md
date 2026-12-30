@@ -1,3 +1,7 @@
+## Baozi 1.1.6
+
+- Prefer the official catalog and bound alternate timeouts on connectivity failures. Stop on access restrictions, report browser verification to the user and reject empty or unrelated homepages.
+
 ## WNACG 1.1.5 — 2026-12-18
 
 - Support WNACG multi-chapter series (`合集`) via `?mode=grid` chapter parsing (cover thumbnails, episode numbers, page counts, dates) with automatic pagination and JSON fallback (`ctl=photos&act=chapters`).

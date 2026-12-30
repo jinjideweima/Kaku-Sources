@@ -222,7 +222,7 @@
         }
       },
       "contentRating" : "mature",
-      "fallbackBaseURL" : "https://www.twmanga.com",
+      "fallbackBaseURL" : "https://www.baozimh.com",
       "features" : [
         {
           "category" : "discovery",
@@ -278,7 +278,7 @@
       "iconURL" : "icons/baozi.png",
       "id" : "baozi",
       "imageRequestHeaders" : {
-        "Referer" : "https://www.twmanga.com/",
+        "Referer" : "https://www.baozimh.com/",
         "User-Agent" : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
       },
       "language" : "zh",
@@ -297,14 +297,14 @@
           "key" : "language",
           "options" : [
             {
-              "fallbackBaseURL" : "https://www.twmanga.com",
-              "imageReferer" : "https://www.twmanga.com/",
+              "fallbackBaseURL" : "https://www.baozimh.com",
+              "imageReferer" : "https://www.baozimh.com/",
               "title" : "繁體中文",
               "value" : "tw"
             },
             {
-              "fallbackBaseURL" : "https://cn.twmanga.com",
-              "imageReferer" : "https://cn.twmanga.com/",
+              "fallbackBaseURL" : "https://cn.baozimh.com",
+              "imageReferer" : "https://cn.baozimh.com/",
               "title" : "简体中文",
               "value" : "cn"
             }
@@ -315,14 +315,14 @@
       "publisher" : "Kaku Sources Contributors",
       "publisherURL" : "https://github.com/jinjideweima/Kaku-Sources",
       "scriptURL" : "sources/baozi/source.js",
-      "sha256" : "36035af5a1988182ed40670fa46a888f4f995f59eda44001cc1b402e27ad00b5",
+      "sha256" : "b4636cbcfec42d6c4e38bccfa2f583abe953ba1648f683cc6a64b7538e902144",
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "zDEwdw3FejLb/Y4DWfLlTv9hEpsutdbnvByJEq0Jtmr5GnyYxSSmntucMpKAJDce6UDm9/uWbBRlv7TSbRsaAg=="
+        "value" : "ypNHDMTZrkiuC6TthHiVtpHlm8mQ9VmN4tDu9MpNncVIIRxQwMojvS+WfAN0VAy6tWJviEnBAoUT+0Jzgt4sCQ=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/baozi/source.js",
-      "version" : "1.1.5"
+      "version" : "1.1.6"
     },
     {
       "allowedHosts" : [
