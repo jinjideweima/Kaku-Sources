@@ -226,6 +226,12 @@
       "features" : [
         {
           "category" : "discovery",
+          "description" : "官网要求验证时，可在支持此功能的 KAKU 中手动打开临时浏览器。仅在同一官网浏览公开内容，不导入个人浏览器或账号 Cookie。",
+          "id" : "website_verification",
+          "title" : "官网浏览器验证"
+        },
+        {
+          "category" : "discovery",
           "description" : "首页推荐、热门、最新与分区浏览。",
           "id" : "editorial_home",
           "title" : "发现与分类"
@@ -315,14 +321,14 @@
       "publisher" : "Kaku Sources Contributors",
       "publisherURL" : "https://github.com/jinjideweima/Kaku-Sources",
       "scriptURL" : "sources/baozi/source.js",
-      "sha256" : "b4636cbcfec42d6c4e38bccfa2f583abe953ba1648f683cc6a64b7538e902144",
+      "sha256" : "7d349959d03b2dbcf2c5a31a3cb68a8626d3ec3fc6db2352c66cfae617e2d520",
       "signature" : {
         "algorithm" : "ed25519-v2",
         "publicKey" : "8dyJLmVAzYTiq+8IyZSJ1dCKFZG2L0AtA0IvCrySWpI=",
-        "value" : "ypNHDMTZrkiuC6TthHiVtpHlm8mQ9VmN4tDu9MpNncVIIRxQwMojvS+WfAN0VAy6tWJviEnBAoUT+0Jzgt4sCQ=="
+        "value" : "cDBoBSl1a6haK8DxNpJ203NBlxRgJRPhdYoDmvBRFAea2SFAHv1ry/0yXPGE85AjMt32otPSV9nDofKKstxzDg=="
       },
       "sourceCodeURL" : "https://github.com/jinjideweima/Kaku-Sources/blob/main/sources/baozi/source.js",
-      "version" : "1.1.6"
+      "version" : "1.1.7"
     },
     {
       "allowedHosts" : [

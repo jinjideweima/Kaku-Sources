@@ -5,7 +5,7 @@
 //
 // 站点分工：
 //   SITE   www/cn.baozimh.com   列表(API)/详情/章节/搜索（繁/简）
-//   READER www/cn.twmanga.com  普通章节阅读页
+//   READER www/cn.twmanga.com  保留已有书架章节 URL 标识，在线读取使用官网
 //   APP    appgb*-vdkr.baozimh.com  官网把最新章替换成下载提示时的真实阅读页
 //   COVER  static-tw.baozimh.com 封面 CDN
 // 取图直链在阅读页 amp-img 上已是绝对地址（s2.bzcdn.net 等），无需拼接。
@@ -18,13 +18,7 @@
     { id: 'kukuc', tw: 'https://www.kukuc.co', cn: 'https://cn.kukuc.co' },
     { id: 'dinnerku', tw: 'https://www.dinnerku.com', cn: 'https://cn.dinnerku.com' }
   ];
-  var READER_MIRRORS = [
-    { id: 'twmanga', tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' },
-    { id: 'webmota', tw: 'https://www.webmota.com', cn: 'https://cn.webmota.com' },
-    { id: 'kukuc', tw: 'https://www.kukuc.co', cn: 'https://cn.kukuc.co' },
-    { id: 'dinnerku', tw: 'https://www.dinnerku.com', cn: 'https://cn.dinnerku.com' },
-    { id: 'baozimh', tw: 'https://www.baozimh.com', cn: 'https://cn.baozimh.com' }
-  ];
+  var LEGACY_READER = { tw: 'https://www.twmanga.com', cn: 'https://cn.twmanga.com' };
   // 包子网页端会把每部漫画的最新章替换成固定的「请在 APP 内阅读」图片。
   // 这些官方 App 阅读域名会返回同一章节的真实图片，且繁简共用同一组入口。
   var APP_READER_MIRRORS = [
@@ -76,7 +70,7 @@
   }
 
   function readerBase() {
-    return mirrorBase(READER_MIRRORS[0]);
+    return mirrorBase(LEGACY_READER);
   }
 
   function optionLabel(option) {
@@ -163,9 +157,12 @@
     }
     return {
       headers: headers,
-      timeout: group === 'site' ? (mirror === ACCOUNT_MIRROR ? 6 : 3)
+      // Public catalog and chapter GETs can use a guest browser on this
+      // exact origin. Account requests never opt into that session.
+      browserSession: group === 'site' && mirror === ACCOUNT_MIRROR,
+      timeout: group === 'site' ? (mirror === ACCOUNT_MIRROR ? 15 : 3)
         : mirrorFailureCount(group, mirror.id) > 0 ? 6 : 10,
-      // 普通首页、详情、章节与图片解析必须保持无 Cookie。账号接入使用同一
+      // 普通目录、详情、章节与图片请求不使用账号 Cookie。账号接入使用同一
       // URLSession，但 Cookie 只允许出现在下面 requestAccount 的官网请求里。
       handleCookies: false
     };
@@ -266,6 +263,9 @@
         response = fetch(base + mappedPath, requestOptions(mirror, group, kind));
       } catch (error) {
         markMirrorFailure(group, mirror);
+        if (group === 'site' && /官网会话|官网加载超时/.test(String(error))) {
+          throw new Error('[website_verification] 官网浏览器验证已过期，请重新验证。');
+        }
         lastFailure = mirror.id + ' 连接失败';
         continue;
       }
@@ -273,7 +273,7 @@
         // A verification or permission response is definitive. Do not retry
         // against alternates, collect cookies or treat it as an empty catalog.
         if (/challenge_required|正在验证浏览器|正在驗證瀏覽器|cf-chl-/i.test(response.body || '')) {
-          throw new Error('包子漫画官网需要浏览器验证，请在浏览器中打开官网。');
+          throw new Error('[website_verification] 官网需要浏览器验证，请在新版 KAKU 内验证。');
         }
         if ([401, 403, 429].indexOf(response.status) >= 0) {
           throw new Error('包子漫画暂时拒绝访问（HTTP ' + response.status + '），请稍后重试。');
@@ -312,7 +312,7 @@
 
   // Account and temporary-shelf traffic is deliberately pinned to
   // www.baozimh.com. Only this path enables the dedicated native cookie jar;
-  // normal browsing and reader requests remain cookie-free.
+  // public pages never use the account session.
   function requestAccount(value) {
     var loggedIn = storage.get('account_logged_in') === '1';
     var path = requestPathOf(value);
@@ -336,7 +336,9 @@
   }
 
   function requestReader(value) {
-    return requestWithMirrors('reader', READER_MIRRORS, value, 'reader');
+    // Keep stored chapter identities, but open the public reading page on
+    // the same official site as the catalog, including pagination.
+    return requestSite(value, 'reader');
   }
 
   function requestAppReader(value) {

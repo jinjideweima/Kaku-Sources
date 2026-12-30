@@ -1,3 +1,8 @@
+## Baozi 1.1.7
+
+- Support user-initiated website verification in compatible KAKU builds. Only public catalog and chapter GETs on the selected official origin opt into the temporary browser. Account traffic remains separate. Stored chapter identifiers are unchanged. Older clients still stop when verification is required.
+- Allow 15 seconds for the official catalog to respond on slower connections.
+
 ## Baozi 1.1.6
 
 - Prefer the official catalog and bound alternate timeouts on connectivity failures. Stop on access restrictions, report browser verification to the user and reject empty or unrelated homepages.
